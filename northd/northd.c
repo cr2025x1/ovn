@@ -6671,7 +6671,7 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
 
     ds_clear(actions);
     /* All ACLs will have the same actions as a basis. */
-    build_acl_log(actions, acl, meter_groups);
+    // build_acl_log(actions, acl, meter_groups);
     ds_put_cstr(actions, verdict);
     size_t log_verdict_len = actions->length;
     uint16_t priority = acl->priority + OVN_ACL_PRI_OFFSET;
@@ -6687,6 +6687,7 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
     if (!has_stateful
         || !strcmp(acl->action, "pass")
         || !strcmp(acl->action, "allow-stateless")) {
+        build_acl_log(actions, acl, meter_groups);
         ds_put_cstr(actions, "next;");
         ds_put_format(match, "(%s)", acl->match);
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
@@ -6724,6 +6725,7 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
             ds_put_format(actions, REGBIT_ACL_LABEL" = 1; "
                           REG_LABEL" = %"PRId64"; ", acl->label);
         }
+        build_acl_log(actions, acl, meter_groups);
         ds_put_cstr(actions, "next;");
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
                                 ds_cstr(match), ds_cstr(actions),
@@ -6763,6 +6765,7 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
         ds_put_format(match, " && (%s)", acl->match);
 
         ds_truncate(actions, log_verdict_len);
+        build_acl_log(actions, acl, meter_groups);
         ds_put_cstr(actions, "next;");
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
                                 ds_cstr(match), ds_cstr(actions),
@@ -6783,6 +6786,7 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
         ds_put_format(match, " && (%s)", acl->match);
 
         ds_truncate(actions, log_verdict_len);
+        build_acl_log(actions, acl, meter_groups);
         ds_put_format(actions, "ct_commit { %s = 1; }; next;",
                       ct_blocked_match);
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
@@ -6969,8 +6973,9 @@ build_acl_log_related_flows(const struct ovn_datapath *od,
                                    ? "ct_mark.blocked"
                                    : "ct_label.blocked";
     bool ingress = !strcmp(acl->direction, "from-lport") ? true :false;
-    bool log_related = smap_get_bool(&acl->options, "log-related",
-                                     false);
+    // bool log_related = smap_get_bool(&acl->options, "log-related",
+    //                                  false);
+    bool log_related = false;
 
     if (!strcmp(acl->action, "allow-stateless") || !has_stateful) {
         /* Not stateful */
