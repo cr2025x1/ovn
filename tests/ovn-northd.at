@@ -7160,17 +7160,15 @@ record_log_flows
 # The count will be 4 since we have
 # 2 flows for reply traffic for each ACL
 # 2 flows for related traffic for each ACL
-check_log_flows_count 4 out
+# OVERRIDE: log-related is now fixed to false, regardless of its value
+check_log_flows_count 0 out
 # Since the ACLs are ingress, the ingress table
 # should have no log flows
 check_log_flows_count 0 in
 
 # Now ensure the flows are what we expect them to be for the ACLs we created
+# OVERRIDE: log-related is now fixed to false, regardless of its value
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_out_acl_eval    ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7183,15 +7181,13 @@ check ovn-nbctl --wait=sb sync
 record_log_flows
 
 # The count will still be 4 since the stateless ACL should not have special log flows created
-check_log_flows_count 4 out
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 out
 check_log_flows_count 0 in
 
 # And the log flows will remain the same since the stateless ACL will not be represented.
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_out_acl_eval    ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7205,13 +7201,13 @@ record_log_flows
 # The count should now be 2 since the allow_related ACL will not have special
 # log flows created. But since there there is an allow-related ACL present, the
 # allow ACL will be stateful and have special log flows created.
-check_log_flows_count 2 out
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 out
 check_log_flows_count 0 in
 
 # And make sure only the allow ACL has the log flows installed
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_out_acl_eval    ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7222,13 +7218,13 @@ set_acl_options allow_related_acl 2 false
 record_log_flows
 
 # The count will again be 2 because only the allow ACL will have log flows installed.
-check_log_flows_count 2 out
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 out
 check_log_flows_count 0 in
 
 # And make sure only the allow ACL has the log flows installed
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_out_acl_eval    ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_out_acl_eval    ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7266,16 +7262,14 @@ record_log_flows
 # The count will be 4 since we have
 # 2 flows for reply traffic for each ACL
 # 2 flows for related traffic for each ACL
-check_log_flows_count 4 in
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 in
 # And this time, we should have no egress flows
 check_log_flows_count 0 out
 
 # Now ensure the flows are what we expect them to be for the ACLs we created
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_in_acl_eval     ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7287,16 +7281,14 @@ check ovn-nbctl --wait=sb sync
 
 record_log_flows
 
-# The count will still be 4 since the stateless ACL should not have special log flows created
-check_log_flows_count 4 in
+# The count will still be 4 since the stateless ACL should not have special log flows created   
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 in
 check_log_flows_count 0 out
 
 # And the log flows will remain the same since the stateless ACL will not be represented.
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_in_acl_eval     ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 2), action=(log(name="allow_related_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7310,13 +7302,13 @@ record_log_flows
 # The count should now be 2 since the allow_related ACL will not have special
 # log flows created. But since there there is an allow-related ACL present, the
 # allow ACL will be stateful and have special log flows created.
-check_log_flows_count 2 in
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 in
 check_log_flows_count 0 out
 
 # And make sure only the allow ACL has the log flows installed
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_in_acl_eval     ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
@@ -7327,13 +7319,13 @@ set_acl_options allow_related_acl 2 false
 record_log_flows
 
 # The count will again be 2 because only the allow ACL will have log flows installed.
-check_log_flows_count 2 in
+# OVERRIDE: Related or established packets are not logged.
+check_log_flows_count 0 in
 check_log_flows_count 0 out
 
 # And make sure only the allow ACL has the log flows installed
+# OVERRIDE: Related or established packets are not logged.
 AT_CHECK([cat log_flows], [0], [dnl
-  table=??(ls_in_acl_eval     ), priority=65533, match=(!ct.est && ct.rel && !ct.new && !ct.inv && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
-  table=??(ls_in_acl_eval     ), priority=65533, match=(ct.est && !ct.rel && !ct.new && !ct.inv && ct.rpl && ct_mark.blocked == 0 && ct_label.label == 1), action=(log(name="allow_acl", severity=info, verdict=allow); reg8[[16]] = 1; next;)
 ])
 
 rm log_flows
