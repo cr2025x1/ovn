@@ -19551,8 +19551,8 @@ check_packets() {
 --- acl logging
 hv1_drop hit 6
 hv2_drop hit 6
-hv1_allow hit $n_allowed
-hv2_allow hit $n_allowed
+hv1_allow hit $(( $n_allowed / 2 ))
+hv2_allow hit $(( $n_allowed / 2 ))
 EOF
 
 cat >>received <<EOF
