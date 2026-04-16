@@ -6725,7 +6725,12 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
             ds_put_format(actions, REGBIT_ACL_LABEL" = 1; "
                           REG_LABEL" = %"PRId64"; ", acl->label);
         }
-        build_acl_log(actions, acl, meter_groups);
+        
+        bool log_new = smap_get_bool(&acl->options, "log-new", true);
+        if (acl->log && acl->label && log_new) {
+            build_acl_log(actions, acl, meter_groups);
+        }
+
         ds_put_cstr(actions, "next;");
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
                                 ds_cstr(match), ds_cstr(actions),
@@ -6748,6 +6753,13 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
             ds_put_format(actions, REGBIT_ACL_LABEL" = 1; "
                           REG_LABEL" = %"PRId64"; ", acl->label);
         }
+
+        bool log_established = smap_get_bool(&acl->options, "log-established",
+                                             true);
+        if (acl->log && acl->label && log_established) {
+            build_acl_log(actions, acl, meter_groups);
+        }
+
         ds_put_cstr(actions, "next;");
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
                                 ds_cstr(match), ds_cstr(actions),
@@ -6765,7 +6777,12 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
         ds_put_format(match, " && (%s)", acl->match);
 
         ds_truncate(actions, log_verdict_len);
-        build_acl_log(actions, acl, meter_groups);
+
+        bool log_drop = smap_get_bool(&acl->options, "log-drop", true);
+        if (acl->log && acl->label && log_drop) {
+            build_acl_log(actions, acl, meter_groups);
+        }
+
         ds_put_cstr(actions, "next;");
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
                                 ds_cstr(match), ds_cstr(actions),
@@ -6786,7 +6803,11 @@ consider_acl(struct lflow_table *lflows, const struct ovn_datapath *od,
         ds_put_format(match, " && (%s)", acl->match);
 
         ds_truncate(actions, log_verdict_len);
-        build_acl_log(actions, acl, meter_groups);
+
+        if (acl->log && acl->label && log_drop) {
+            build_acl_log(actions, acl, meter_groups);
+        }
+
         ds_put_format(actions, "ct_commit { %s = 1; }; next;",
                       ct_blocked_match);
         ovn_lflow_add_with_hint(lflows, od, stage, priority,
@@ -6973,9 +6994,8 @@ build_acl_log_related_flows(const struct ovn_datapath *od,
                                    ? "ct_mark.blocked"
                                    : "ct_label.blocked";
     bool ingress = !strcmp(acl->direction, "from-lport") ? true :false;
-    // bool log_related = smap_get_bool(&acl->options, "log-related",
-    //                                  false);
-    bool log_related = false;
+    bool log_related = smap_get_bool(&acl->options, "log-related",
+                                     false);
 
     if (!strcmp(acl->action, "allow-stateless") || !has_stateful) {
         /* Not stateful */
